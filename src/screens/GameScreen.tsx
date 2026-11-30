@@ -357,11 +357,6 @@ export function GameScreen({ config, onExitHome, onOpenHistory }: GameScreenProp
           end={{ x: 0.5, y: 1 }}
           style={styles.tableMat}
         >
-          {/* Subtle Watermark */}
-          <View pointerEvents="none" style={styles.watermarkWrap}>
-            <Text style={styles.watermarkText}>502</Text>
-          </View>
-
           <GameAnnouncements data={announcements} onDismiss={dismissAnnouncement} />
 
           {/* Fixed-height Status Zone */}

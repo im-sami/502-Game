@@ -311,36 +311,6 @@ export function PlayingCard({
             {suitSymbol}
           </Text>
         </View>
-
-        {/* Bottom-right mirrored corner index */}
-        {(size === 'md' || size === 'lg') && (
-          <View style={[styles.cornerBottomRight, { bottom: dims.pad, right: dims.pad }]}>
-            <Text
-              style={[
-                styles.rankText,
-                {
-                  fontSize: dims.cornerRank - 1,
-                  lineHeight: dims.cornerRank,
-                  color: suitColor,
-                },
-              ]}
-            >
-              {card.rank}
-            </Text>
-            <Text
-              style={[
-                styles.suitSmall,
-                {
-                  fontSize: dims.cornerSuit - 1,
-                  lineHeight: dims.cornerSuit,
-                  color: suitColor,
-                },
-              ]}
-            >
-              {suitSymbol}
-            </Text>
-          </View>
-        )}
       </Animated.View>
     </Pressable>
   );
