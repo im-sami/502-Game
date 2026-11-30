@@ -26,7 +26,8 @@ npx tsc --noEmit
 ---
 
 ## 2. Animation Libraries Integrated (`package.json`)
-- **`react-native-reanimated`**: Card playable lift, press spring scale, invalid-tap shake feedback, entrance bounce on newly discarded cards, and pulsing active-turn opponent seats.
+- **`@animatereactnative/stagger`** (from [AnimateReactNative.com](https://www.animatereactnative.com/)): Cascading entrance choreography on the Home setup sections (`HomeScreen.tsx`) and end-of-round player score breakdowns (`RoundSummaryModal.tsx`).
+- **`react-native-reanimated` & `react-native-worklets`**: UI-thread `WigglySpringConfig` press feedback, playable card lift, invalid-tap shake, `LinearTransition` hand card reordering (`GameScreen.tsx`), and custom entering/exiting callouts adapted from AnimateReactNative's *Announcements* pattern (`src/components/GameAnnouncements.tsx`).
 - **`lottie-react-native`**: Bundled vector celebration confetti (`assets/animations/trophy-confetti.json`) on Round Win & Match Victory modals, plus radial sparkle bursts (`assets/animations/card-sparkle.json`) on special card plays (`7♥`, `A♠`, `2`, `8`, `Jack`).
 
 ---
@@ -75,6 +76,7 @@ Match results are always saved locally via `@react-native-async-storage/async-st
 | `src/config/firebase.ts` | Modular Firebase v13 initialization (`getFirestore`) with safe unconfigured-state detection. |
 | `src/services/historyService.ts` | Saves and fetches `MatchRecord` entries using Cloud Firestore + AsyncStorage offline cache. |
 | `src/components/LottieEffect.tsx` | Wrapper around `lottie-react-native` for bundled JSON animations (with Web fallback). |
+| `src/components/GameAnnouncements.tsx` | Floating special-card announcement pills adapted from AnimateReactNative's custom Reanimated layout animation. |
 | `src/components/PlayingCard.tsx` | Animated playing card component with face-down card back, special badges, lift/spring/shake Reanimated transitions, and haptics. |
 | `src/components/OpponentSeat.tsx` | Compact opponent card showing name, card count, pulsing active turn indicator, and `score / 502` progress bar. |
 | `src/components/SuitPickerModal.tsx` | 4-suit selector modal opened when playing a Jack. |

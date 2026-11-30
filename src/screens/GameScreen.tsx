@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -11,7 +11,9 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GameAnnouncementItem, GameAnnouncements } from '../components/GameAnnouncements';
 import { LottieEffect } from '../components/LottieEffect';
 import { MatchOverModal } from '../components/MatchOverModal';
 import { OpponentSeat } from '../components/OpponentSeat';
@@ -70,8 +72,13 @@ export function GameScreen({ config, onExitHome, onOpenHistory }: GameScreenProp
   const [hintText, setHintText] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saving' | 'cloud' | 'local'>('saving');
   const [sparkleKey, setSparkleKey] = useState<number | null>(null);
+  const [announcements, setAnnouncements] = useState<GameAnnouncementItem[]>([]);
 
   const savedMatchRef = useRef<boolean>(false);
+
+  const dismissAnnouncement = useCallback((id: number) => {
+    setAnnouncements((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
   const isHumanTurn =
@@ -108,13 +115,37 @@ export function GameScreen({ config, onExitHome, onOpenHistory }: GameScreenProp
       : undefined;
 
   useEffect(() => {
-    if (!gameState.lastSpecialEvent) return;
-    setSparkleKey(gameState.lastSpecialEvent.id);
+    const evt = gameState.lastSpecialEvent;
+    if (!evt) return;
+    setSparkleKey(evt.id);
+
+    const badgeMap: Record<string, { title: string; accent: string }> = {
+      seven_hearts: { title: '7♥ WIN', accent: Colors.terracotta },
+      ace_spades: { title: 'A♠ +5', accent: Colors.indigo },
+      draw2: { title: 'DRAW +2', accent: Colors.terracotta },
+      jack: { title: 'WILD J', accent: Colors.amber },
+      skip: { title: 'SKIP 8', accent: Colors.indigo },
+      auto_skip: { title: 'SKIPPED', accent: Colors.indigo },
+      penalty_draw: { title: 'PENALTY', accent: Colors.terracotta },
+    };
+    const meta = badgeMap[evt.type];
+    if (meta) {
+      setAnnouncements((prev) => [
+        ...prev.slice(-2),
+        {
+          id: evt.id,
+          title: meta.title,
+          subtitle: gameState.lastActionText,
+          accent: meta.accent,
+        },
+      ]);
+    }
+
     const timer = setTimeout(() => {
       setSparkleKey(null);
     }, 900);
     return () => clearTimeout(timer);
-  }, [gameState.lastSpecialEvent]);
+  }, [gameState.lastActionText, gameState.lastSpecialEvent]);
 
   useEffect(() => {
     if (!hintText) return;
@@ -164,6 +195,7 @@ export function GameScreen({ config, onExitHome, onOpenHistory }: GameScreenProp
     savedMatchRef.current = false;
     setPendingJackCardId(null);
     setHintText(null);
+    setAnnouncements([]);
     setGameState(createMatch(config));
   };
 
@@ -330,6 +362,8 @@ export function GameScreen({ config, onExitHome, onOpenHistory }: GameScreenProp
             <Text style={styles.watermarkText}>502</Text>
           </View>
 
+          <GameAnnouncements data={announcements} onDismiss={dismissAnnouncement} />
+
           {/* Fixed-height Status Zone */}
           <View style={styles.statusZone}>
             <View
@@ -489,8 +523,9 @@ export function GameScreen({ config, onExitHome, onOpenHistory }: GameScreenProp
             {sortedBottomHand.map((card, index) => {
               const canPlay = playableIds.has(card.id);
               return (
-                <View
+                <Animated.View
                   key={card.id}
+                  layout={LinearTransition.springify().mass(1).damping(20).stiffness(240)}
                   style={{
                     marginLeft: index === 0 ? 0 : useFannedOverlap ? -12 : 8,
                     zIndex: canPlay ? 20 + index : index,
@@ -504,7 +539,7 @@ export function GameScreen({ config, onExitHome, onOpenHistory }: GameScreenProp
                     onPress={() => handleCardPress(card)}
                     onInvalidPress={() => handleCardPress(card)}
                   />
-                </View>
+                </Animated.View>
               );
             })}
           </ScrollView>

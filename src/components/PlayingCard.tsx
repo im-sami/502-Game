@@ -2,8 +2,10 @@ import * as Haptics from 'expo-haptics';
 import React, { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
+  WigglySpringConfig,
   withSequence,
   withSpring,
   withTiming,
@@ -112,15 +114,20 @@ export function PlayingCard({
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
   const scale = useSharedValue(animateEntrance ? 0.84 : 1);
+  const pressed = useSharedValue(0);
 
   useEffect(() => {
-    translateY.value = withSpring(playable ? -13 : 0, { damping: 14, stiffness: 220 });
+    translateY.value = withSpring(playable ? -13 : 0, {
+      mass: 1,
+      damping: 16,
+      stiffness: 260,
+    });
   }, [playable, translateY]);
 
   useEffect(() => {
     if (animateEntrance) {
       scale.value = 0.84;
-      scale.value = withSpring(1, { damping: 14, stiffness: 210 });
+      scale.value = withSpring(1, WigglySpringConfig);
     }
   }, [animateEntrance, card?.id, scale]);
 
@@ -128,7 +135,7 @@ export function PlayingCard({
     transform: [
       { translateY: translateY.value },
       { translateX: translateX.value },
-      { scale: scale.value },
+      { scale: scale.value * interpolate(pressed.value, [0, 1], [1, 0.94]) },
     ],
   }));
 
@@ -163,10 +170,10 @@ export function PlayingCard({
       <Pressable
         onPress={onPress ? handlePress : undefined}
         onPressIn={() => {
-          if (onPress) scale.value = withSpring(0.95);
+          if (onPress) pressed.value = withSpring(1, WigglySpringConfig);
         }}
         onPressOut={() => {
-          scale.value = withSpring(1);
+          pressed.value = withSpring(0, WigglySpringConfig);
         }}
         disabled={!onPress}
       >
@@ -211,10 +218,12 @@ export function PlayingCard({
     <Pressable
       onPress={onPress || onInvalidPress ? handlePress : undefined}
       onPressIn={() => {
-        if (onPress || onInvalidPress) scale.value = withSpring(0.95);
+        if (onPress || onInvalidPress) {
+          pressed.value = withSpring(1, WigglySpringConfig);
+        }
       }}
       onPressOut={() => {
-        scale.value = withSpring(1);
+        pressed.value = withSpring(0, WigglySpringConfig);
       }}
       disabled={!onPress && !onInvalidPress}
       accessibilityRole="button"

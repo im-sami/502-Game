@@ -1,3 +1,4 @@
+import { Stagger } from '@animatereactnative/stagger';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
@@ -12,8 +13,10 @@ import {
   View,
 } from 'react-native';
 import Animated, {
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
+  WigglySpringConfig,
   withSpring,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -49,9 +52,9 @@ export function HomeScreen({ onStartMatch, onOpenHistory }: HomeScreenProps) {
   const [passPlayerCount, setPassPlayerCount] = useState(2);
   const [passNames, setPassNames] = useState<string[]>(DEFAULT_PASS_NAMES);
 
-  const ctaScale = useSharedValue(1);
+  const pressed = useSharedValue(0);
   const ctaAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: ctaScale.value }],
+    transform: [{ scale: interpolate(pressed.value, [0, 1], [1, 0.96]) }],
   }));
 
   const handlePassNameChange = (index: number, text: string) => {
@@ -89,203 +92,213 @@ export function HomeScreen({ onStartMatch, onOpenHistory }: HomeScreenProps) {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Editorial Card Showcase Header */}
-          <LinearGradient
-            colors={[Colors.indigo, Colors.indigoDark]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroCard}
-          >
-            <View style={styles.fanRow}>
-              {HERO_CARDS.map((item, idx) => (
-                <View
-                  key={item.card.id}
-                  style={[
-                    styles.fanSlot,
-                    {
-                      transform: [
-                        { rotate: item.rotate },
-                        { translateY: item.offsetY },
-                      ],
-                      marginHorizontal: -10,
-                      zIndex: idx === 1 ? 3 : 1,
-                    },
-                  ]}
-                >
-                  <PlayingCard card={item.card} size="sm" />
-                </View>
-              ))}
-            </View>
-
-            <Text style={styles.heroNumber}>502</Text>
-            <Text style={styles.heroEyebrow}>CARD ARENA</Text>
-            <Text style={styles.heroSubtitle}>
-              Play wilds, dodge stacked penalties, and stay under 502 points.
-            </Text>
-          </LinearGradient>
-
-          {/* Match Setup Panel */}
-          <View style={styles.panel}>
-            <Text style={styles.sectionLabel}>GAME MODE</Text>
-            <View style={styles.segmentWrap}>
-              <Pressable
-                onPress={() => setMode('vs_ai')}
-                style={[styles.segmentBtn, mode === 'vs_ai' && styles.segmentBtnActive]}
+          <Stagger stagger={65} duration={420} style={styles.staggerGroup}>
+            <View key="hero">
+              {/* Editorial Card Showcase Header */}
+              <LinearGradient
+                colors={[Colors.indigo, Colors.indigoDark]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroCard}
               >
-                <Ionicons
-                  name="hardware-chip-outline"
-                  size={16}
-                  color={mode === 'vs_ai' ? Colors.white : Colors.inkMuted}
-                />
-                <Text style={[styles.segmentText, mode === 'vs_ai' && styles.segmentTextActive]}>
-                  Play vs AI
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => setMode('pass_and_play')}
-                style={[styles.segmentBtn, mode === 'pass_and_play' && styles.segmentBtnActive]}
-              >
-                <Ionicons
-                  name="people-outline"
-                  size={16}
-                  color={mode === 'pass_and_play' ? Colors.white : Colors.inkMuted}
-                />
-                <Text
-                  style={[
-                    styles.segmentText,
-                    mode === 'pass_and_play' && styles.segmentTextActive,
-                  ]}
-                >
-                  Pass & Play
-                </Text>
-              </Pressable>
-            </View>
-
-            {mode === 'vs_ai' ? (
-              <View style={styles.formSection}>
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>Your Name</Text>
-                  <TextInput
-                    value={soloName}
-                    onChangeText={setSoloName}
-                    placeholder="Enter your name"
-                    placeholderTextColor={Colors.inkSoft}
-                    maxLength={18}
-                    style={styles.input}
-                  />
-                </View>
-
-                <View style={styles.fieldGroup}>
-                  <View style={styles.labelRow}>
-                    <Text style={styles.fieldLabel}>AI Opponents</Text>
-                    <Text style={styles.fieldHint}>{aiCount + 1} players total</Text>
-                  </View>
-                  <View style={styles.pillRow}>
-                    {AI_OPTIONS.map((num) => {
-                      const active = aiCount === num;
-                      return (
-                        <Pressable
-                          key={num}
-                          onPress={() => setAiCount(num)}
-                          style={[styles.countPill, active && styles.countPillActive]}
-                        >
-                          <Text style={[styles.countPillText, active && styles.countPillTextActive]}>
-                            {num}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              </View>
-            ) : (
-              <View style={styles.formSection}>
-                <View style={styles.fieldGroup}>
-                  <View style={styles.labelRow}>
-                    <Text style={styles.fieldLabel}>Players</Text>
-                    <Text style={styles.fieldHint}>On one device</Text>
-                  </View>
-                  <View style={styles.pillRow}>
-                    {PASS_OPTIONS.map((num) => {
-                      const active = passPlayerCount === num;
-                      return (
-                        <Pressable
-                          key={num}
-                          onPress={() => setPassPlayerCount(num)}
-                          style={[styles.countPill, active && styles.countPillActive]}
-                        >
-                          <Text style={[styles.countPillText, active && styles.countPillTextActive]}>
-                            {num}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                <View style={styles.namesList}>
-                  {Array.from({ length: passPlayerCount }).map((_, idx) => (
-                    <View key={idx} style={styles.passNameRow}>
-                      <View style={styles.seatNumBadge}>
-                        <Text style={styles.seatNumText}>P{idx + 1}</Text>
-                      </View>
-                      <TextInput
-                        value={passNames[idx]}
-                        onChangeText={(text) => handlePassNameChange(idx, text)}
-                        placeholder={`Player ${idx + 1}`}
-                        placeholderTextColor={Colors.inkSoft}
-                        maxLength={18}
-                        style={[styles.input, styles.flex]}
-                      />
+                <View style={styles.fanRow}>
+                  {HERO_CARDS.map((item, idx) => (
+                    <View
+                      key={item.card.id}
+                      style={[
+                        styles.fanSlot,
+                        {
+                          transform: [
+                            { rotate: item.rotate },
+                            { translateY: item.offsetY },
+                          ],
+                          marginHorizontal: -10,
+                          zIndex: idx === 1 ? 3 : 1,
+                        },
+                      ]}
+                    >
+                      <PlayingCard card={item.card} size="sm" />
                     </View>
                   ))}
                 </View>
-              </View>
-            )}
-          </View>
 
-          {/* Primary & Secondary CTAs */}
-          <Animated.View style={ctaAnimStyle}>
-            <Pressable
-              onPress={handleLaunch}
-              onPressIn={() => {
-                ctaScale.value = withSpring(0.975);
-              }}
-              onPressOut={() => {
-                ctaScale.value = withSpring(1);
-              }}
-              style={styles.startBtn}
-            >
-              <Ionicons name="play" size={18} color={Colors.white} />
-              <Text style={styles.startBtnText}>Deal Cards</Text>
-            </Pressable>
-          </Animated.View>
+                <Text style={styles.heroNumber}>502</Text>
+                <Text style={styles.heroEyebrow}>CARD ARENA</Text>
+                <Text style={styles.heroSubtitle}>
+                  Play wilds, dodge stacked penalties, and stay under 502 points.
+                </Text>
+              </LinearGradient>
+            </View>
 
-          <Pressable onPress={onOpenHistory} style={styles.historyBtn}>
-            <View style={styles.historyLeft}>
-              <View style={styles.historyIconBox}>
-                <Ionicons name="trophy-outline" size={18} color={Colors.indigo} />
-              </View>
-              <View style={styles.historyTextCol}>
-                <Text style={styles.historyTitle}>Match Score History</Text>
-                <View style={styles.cloudRow}>
-                  <View
-                    style={[
-                      styles.statusDot,
-                      { backgroundColor: firebaseLive ? Colors.sage : Colors.amber },
-                    ]}
-                  />
-                  <Text style={styles.historySub}>
-                    {firebaseLive
-                      ? 'Synced with Firebase Firestore'
-                      : 'Local storage active'}
-                  </Text>
+            <View key="panel">
+              {/* Match Setup Panel */}
+              <View style={styles.panel}>
+                <Text style={styles.sectionLabel}>GAME MODE</Text>
+                <View style={styles.segmentWrap}>
+                  <Pressable
+                    onPress={() => setMode('vs_ai')}
+                    style={[styles.segmentBtn, mode === 'vs_ai' && styles.segmentBtnActive]}
+                  >
+                    <Ionicons
+                      name="hardware-chip-outline"
+                      size={16}
+                      color={mode === 'vs_ai' ? Colors.white : Colors.inkMuted}
+                    />
+                    <Text style={[styles.segmentText, mode === 'vs_ai' && styles.segmentTextActive]}>
+                      Play vs AI
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => setMode('pass_and_play')}
+                    style={[styles.segmentBtn, mode === 'pass_and_play' && styles.segmentBtnActive]}
+                  >
+                    <Ionicons
+                      name="people-outline"
+                      size={16}
+                      color={mode === 'pass_and_play' ? Colors.white : Colors.inkMuted}
+                    />
+                    <Text
+                      style={[
+                        styles.segmentText,
+                        mode === 'pass_and_play' && styles.segmentTextActive,
+                      ]}
+                    >
+                      Pass & Play
+                    </Text>
+                  </Pressable>
                 </View>
+
+                {mode === 'vs_ai' ? (
+                  <View style={styles.formSection}>
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.fieldLabel}>Your Name</Text>
+                      <TextInput
+                        value={soloName}
+                        onChangeText={setSoloName}
+                        placeholder="Enter your name"
+                        placeholderTextColor={Colors.inkSoft}
+                        maxLength={18}
+                        style={styles.input}
+                      />
+                    </View>
+
+                    <View style={styles.fieldGroup}>
+                      <View style={styles.labelRow}>
+                        <Text style={styles.fieldLabel}>AI Opponents</Text>
+                        <Text style={styles.fieldHint}>{aiCount + 1} players total</Text>
+                      </View>
+                      <View style={styles.pillRow}>
+                        {AI_OPTIONS.map((num) => {
+                          const active = aiCount === num;
+                          return (
+                            <Pressable
+                              key={num}
+                              onPress={() => setAiCount(num)}
+                              style={[styles.countPill, active && styles.countPillActive]}
+                            >
+                              <Text style={[styles.countPillText, active && styles.countPillTextActive]}>
+                                {num}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.formSection}>
+                    <View style={styles.fieldGroup}>
+                      <View style={styles.labelRow}>
+                        <Text style={styles.fieldLabel}>Players</Text>
+                        <Text style={styles.fieldHint}>On one device</Text>
+                      </View>
+                      <View style={styles.pillRow}>
+                        {PASS_OPTIONS.map((num) => {
+                          const active = passPlayerCount === num;
+                          return (
+                            <Pressable
+                              key={num}
+                              onPress={() => setPassPlayerCount(num)}
+                              style={[styles.countPill, active && styles.countPillActive]}
+                            >
+                              <Text style={[styles.countPillText, active && styles.countPillTextActive]}>
+                                {num}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    <View style={styles.namesList}>
+                      {Array.from({ length: passPlayerCount }).map((_, idx) => (
+                        <View key={idx} style={styles.passNameRow}>
+                          <View style={styles.seatNumBadge}>
+                            <Text style={styles.seatNumText}>P{idx + 1}</Text>
+                          </View>
+                          <TextInput
+                            value={passNames[idx]}
+                            onChangeText={(text) => handlePassNameChange(idx, text)}
+                            placeholder={`Player ${idx + 1}`}
+                            placeholderTextColor={Colors.inkSoft}
+                            maxLength={18}
+                            style={[styles.input, styles.flex]}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={Colors.inkMuted} />
-          </Pressable>
+
+            <View key="cta">
+              {/* Primary CTA */}
+              <Animated.View style={ctaAnimStyle}>
+                <Pressable
+                  onPress={handleLaunch}
+                  onPressIn={() => {
+                    pressed.value = withSpring(1, WigglySpringConfig);
+                  }}
+                  onPressOut={() => {
+                    pressed.value = withSpring(0, WigglySpringConfig);
+                  }}
+                  style={styles.startBtn}
+                >
+                  <Ionicons name="play" size={18} color={Colors.white} />
+                  <Text style={styles.startBtnText}>Deal Cards</Text>
+                </Pressable>
+              </Animated.View>
+            </View>
+
+            <View key="history">
+              <Pressable onPress={onOpenHistory} style={styles.historyBtn}>
+                <View style={styles.historyLeft}>
+                  <View style={styles.historyIconBox}>
+                    <Ionicons name="trophy-outline" size={18} color={Colors.indigo} />
+                  </View>
+                  <View style={styles.historyTextCol}>
+                    <Text style={styles.historyTitle}>Match Score History</Text>
+                    <View style={styles.cloudRow}>
+                      <View
+                        style={[
+                          styles.statusDot,
+                          { backgroundColor: firebaseLive ? Colors.sage : Colors.amber },
+                        ]}
+                      />
+                      <Text style={styles.historySub}>
+                        {firebaseLive
+                          ? 'Synced with Firebase Firestore'
+                          : 'Local storage active'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={Colors.inkMuted} />
+              </Pressable>
+            </View>
+          </Stagger>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -303,10 +316,12 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 18,
     paddingBottom: 34,
-    gap: 15,
     maxWidth: 500,
     width: '100%',
     alignSelf: 'center',
+  },
+  staggerGroup: {
+    gap: 15,
   },
   heroCard: {
     borderRadius: Radii.xxl,

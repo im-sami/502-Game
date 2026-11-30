@@ -1,3 +1,4 @@
+import { Stagger } from '@animatereactnative/stagger';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getCardPoints } from '../engine/deck';
@@ -48,54 +49,57 @@ export function RoundSummaryModal({ visible, summary, onNextRound }: RoundSummar
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {summary.breakdowns.map((item) => (
-              <View
-                key={item.playerId}
-                style={[
-                  styles.playerCard,
-                  item.newlyEliminated && styles.playerCardEliminated,
-                ]}
-              >
-                <View style={styles.playerHeader}>
-                  <View style={styles.nameCol}>
-                    <Text style={styles.playerName}>{item.playerName}</Text>
-                    {item.newlyEliminated && (
-                      <View style={styles.elimBadge}>
-                        <Text style={styles.elimText}>ELIMINATED</Text>
+            <Stagger stagger={70} duration={340} style={styles.scrollContent}>
+              {summary.breakdowns.map((item) => (
+                <View key={item.playerId}>
+                  <View
+                    style={[
+                      styles.playerCard,
+                      item.newlyEliminated && styles.playerCardEliminated,
+                    ]}
+                  >
+                    <View style={styles.playerHeader}>
+                      <View style={styles.nameCol}>
+                        <Text style={styles.playerName}>{item.playerName}</Text>
+                        {item.newlyEliminated && (
+                          <View style={styles.elimBadge}>
+                            <Text style={styles.elimText}>ELIMINATED</Text>
+                          </View>
+                        )}
+                        {item.winnerImmunity && (
+                          <View style={styles.immuneBadge}>
+                            <Text style={styles.immuneText}>WINNER IMMUNITY</Text>
+                          </View>
+                        )}
                       </View>
-                    )}
-                    {item.winnerImmunity && (
-                      <View style={styles.immuneBadge}>
-                        <Text style={styles.immuneText}>WINNER IMMUNITY</Text>
+                      <View style={styles.scoreCol}>
+                        <Text style={styles.deltaText}>+{item.roundPoints} pts</Text>
+                        <Text style={styles.totalText}>Total {item.newTotal}</Text>
                       </View>
+                    </View>
+
+                    {item.remainingCards.length === 0 ? (
+                      <Text style={styles.noCardsText}>No cards remaining (0 pts)</Text>
+                    ) : (
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.cardsRow}
+                      >
+                        {item.remainingCards.map((card) => (
+                          <View key={card.id} style={styles.cardWithPts}>
+                            <PlayingCard card={card} size="xs" />
+                            <View style={styles.ptsPill}>
+                              <Text style={styles.cardPts}>{getCardPoints(card)}</Text>
+                            </View>
+                          </View>
+                        ))}
+                      </ScrollView>
                     )}
-                  </View>
-                  <View style={styles.scoreCol}>
-                    <Text style={styles.deltaText}>+{item.roundPoints} pts</Text>
-                    <Text style={styles.totalText}>Total {item.newTotal}</Text>
                   </View>
                 </View>
-
-                {item.remainingCards.length === 0 ? (
-                  <Text style={styles.noCardsText}>No cards remaining (0 pts)</Text>
-                ) : (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.cardsRow}
-                  >
-                    {item.remainingCards.map((card) => (
-                      <View key={card.id} style={styles.cardWithPts}>
-                        <PlayingCard card={card} size="xs" />
-                        <View style={styles.ptsPill}>
-                          <Text style={styles.cardPts}>{getCardPoints(card)}</Text>
-                        </View>
-                      </View>
-                    ))}
-                  </ScrollView>
-                )}
-              </View>
-            ))}
+              ))}
+            </Stagger>
           </ScrollView>
 
           <Pressable onPress={onNextRound} style={styles.nextBtn}>
